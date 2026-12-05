@@ -80,11 +80,11 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
     let method = '';
     let isLead = false;
 
-    if (/wa\\.me|whatsapp\\.com/i.test(href)) {
+    if (/wa\.me|whatsapp\.com/i.test(href)) {
       eventName = 'whatsapp_click';
       method = 'whatsapp';
       isLead = true;
-    } else if (/line\\.me|lin\\.ee/i.test(href)) {
+    } else if (/line\.me|lin\.ee/i.test(href)) {
       eventName = 'line_click';
       method = 'line';
       isLead = true;
@@ -92,10 +92,10 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
       eventName = 'phone_click';
       method = 'phone';
       isLead = true;
-    } else if (/google\\.[^/]+\\/maps|maps\\.app\\.goo\\.gl/i.test(href)) {
+    } else if (/google\.[^/]+\/maps|maps\.app\.goo\.gl/i.test(href)) {
       eventName = 'directions_click';
       method = 'google_maps';
-    } else if (/instagram\\.com/i.test(href)) {
+    } else if (/instagram\.com/i.test(href)) {
       eventName = 'instagram_click';
       method = 'instagram';
     }
