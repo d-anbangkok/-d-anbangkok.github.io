@@ -69,6 +69,51 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
   gtag('js', new Date());
   gtag('config', 'G-X04Y6YP8SB');
 </script>
+<script>
+  // D'AN conversion tracking: WhatsApp, LINE, phone, and Google Maps clicks.
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest('a[href]');
+    if (!link || typeof gtag !== 'function') return;
+
+    const href = link.href;
+    let eventName = '';
+    let method = '';
+
+    if (/wa\.me|whatsapp\.com/i.test(href)) {
+      eventName = 'whatsapp_click';
+      method = 'whatsapp';
+    } else if (/line\.me|lin\.ee/i.test(href)) {
+      eventName = 'line_click';
+      method = 'line';
+    } else if (/^(tel:)/i.test(link.getAttribute('href') || '')) {
+      eventName = 'phone_click';
+      method = 'phone';
+    } else if (/google\.[^/]+\/maps|maps\.app\.goo\.gl/i.test(href)) {
+      eventName = 'directions_click';
+      method = 'google_maps';
+    }
+
+    if (!eventName) return;
+
+    const payload = {
+      contact_method: method,
+      link_url: href,
+      page_location: window.location.href,
+      transport_type: 'beacon'
+    };
+
+    // Wait briefly for GA4 to register same-tab contact clicks before leaving.
+    if (link.target !== '_blank' && !event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
+      event.preventDefault();
+      gtag('event', eventName, Object.assign({}, payload, {
+        event_callback: function () { window.location.href = href; },
+        event_timeout: 1200
+      }));
+    } else {
+      gtag('event', eventName, payload);
+    }
+  }, true);
+</script>
 </head>
 <body>
 <div class="wrap"><nav><a class="brand" href="#top">D’AN</a><div class="links"><a href="#tattoo">TATTOO</a><a href="#barber">BARBER</a><a href="#studio">STUDIO</a><a href="#contact">BOOK</a></div></nav></div>
