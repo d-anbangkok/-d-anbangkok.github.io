@@ -70,49 +70,81 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
   gtag('config', 'G-X04Y6YP8SB');
 </script>
 <script>
-  // D'AN website measurement: contact leads, directions, and social interest.
+(function () {
+  // D'AN measurement: distinguish tattoo and barber interest without changing ads.
+  function getService(node) {
+    const section = node && node.closest ? node.closest('#tattoo, #barber') : null;
+    if (section && section.id === 'tattoo') return 'tattoo';
+    if (section && section.id === 'barber') return 'barber';
+    const text = ((node && (node.innerText || node.getAttribute('aria-label'))) || '').toLowerCase();
+    if (/tattoo|ink|design|consultation/.test(text)) return 'tattoo';
+    if (/barber|haircut|fade|beard|hair/.test(text)) return 'barber';
+    return 'general';
+  }
+
+  function send(name, params) {
+    if (typeof gtag === 'function') gtag('event', name, params);
+  }
+
   document.addEventListener('click', function (event) {
     const link = event.target.closest('a[href]');
-    if (!link || typeof gtag !== 'function') return;
-
+    if (!link) return;
     const href = link.href;
+    const service = getService(link);
     let eventName = '';
     let method = '';
     let isLead = false;
 
     if (/wa\.me|whatsapp\.com/i.test(href)) {
-      eventName = 'whatsapp_click';
-      method = 'whatsapp';
-      isLead = true;
+      eventName = 'whatsapp_click'; method = 'whatsapp'; isLead = true;
     } else if (/line\.me|lin\.ee/i.test(href)) {
-      eventName = 'line_click';
-      method = 'line';
-      isLead = true;
+      eventName = 'line_click'; method = 'line'; isLead = true;
     } else if (/^tel:/i.test(link.getAttribute('href') || '')) {
-      eventName = 'phone_click';
-      method = 'phone';
-      isLead = true;
+      eventName = 'phone_click'; method = 'phone'; isLead = true;
     } else if (/google\.[^/]+\/maps|maps\.app\.goo\.gl/i.test(href)) {
-      eventName = 'directions_click';
-      method = 'google_maps';
+      eventName = 'directions_click'; method = 'google_maps';
     } else if (/instagram\.com/i.test(href)) {
-      eventName = 'instagram_click';
-      method = 'instagram';
+      eventName = 'instagram_click'; method = 'instagram';
     }
 
     if (!eventName) return;
-
     const payload = {
       contact_method: method,
+      service_category: service,
       link_url: href,
       link_text: (link.innerText || link.getAttribute('aria-label') || '').trim().slice(0, 100),
-      page_location: window.location.href,
-      transport_type: 'beacon'
+      page_location: window.location.href
     };
-
-    gtag('event', eventName, payload);
-    if (isLead) gtag('event', 'generate_lead', payload);
+    send(eventName, payload);
+    if (isLead) send('generate_lead', payload);
+    if (service !== 'general') send('service_interest', {
+      service_category: service,
+      contact_method: method,
+      link_text: payload.link_text
+    });
   }, true);
+
+  // Count meaningful visits to each service section once per page load.
+  if ('IntersectionObserver' in window) {
+    const seen = new Set();
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        send('service_section_view', {
+          service_category: id,
+          page_location: window.location.href
+        });
+      });
+    }, { threshold: 0.35 });
+    ['tattoo', 'barber'].forEach(function (id) {
+      const section = document.getElementById(id);
+      if (section) observer.observe(section);
+    });
+  }
+})();
 </script>
 </head>
 <body>
