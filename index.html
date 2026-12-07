@@ -71,25 +71,24 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
 </script>
 <script>
 (function () {
-  // D'AN first-party event logging to Supabase. Uses the public publishable key only.
+  // D'AN first-party event logging to Supabase. Public publishable key only.
   const SUPABASE_URL = 'https://jkgwcbfzuhqirqweeklk.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_zKVBJAjOL_y7-QZ9lAvjfw_xZmEl8sL';
 
   function getSessionId() {
     const key = 'dan_analytics_session';
-    let id = '';
     try {
-      id = sessionStorage.getItem(key) || '';
+      let id = sessionStorage.getItem(key);
       if (!id) {
         id = (window.crypto && crypto.randomUUID)
           ? crypto.randomUUID()
           : 's-' + Date.now() + '-' + Math.random().toString(36).slice(2);
         sessionStorage.setItem(key, id);
       }
+      return id;
     } catch (_) {
-      id = 's-' + Date.now();
+      return 's-' + Date.now();
     }
-    return id;
   }
 
   function saveEvent(eventName, service) {
@@ -112,9 +111,9 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
     }).catch(function () {});
   }
 
+  // Count a page visit once on load.
   saveEvent('page_view', 'general');
 
-  // D'AN measurement: distinguish tattoo and barber interest without changing ads.
   function getService(node) {
     const section = node && node.closest ? node.closest('#tattoo, #barber') : null;
     if (section && section.id === 'tattoo') return 'tattoo';
@@ -158,16 +157,25 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
       link_text: (link.innerText || link.getAttribute('aria-label') || '').trim().slice(0, 100),
       page_location: window.location.href
     };
-    send(eventName, payload);\n    saveEvent(eventName, service);
-    if (isLead) { send('generate_lead', payload); saveEvent('generate_lead', service); }
-    if (service !== 'general') {\n      send('service_interest', {
-      service_category: service,
-      contact_method: method,
-      link_text: payload.link_text
-    });
+    send(eventName, payload);
+    saveEvent(eventName, service);
+
+    if (isLead) {
+      send('generate_lead', payload);
+      saveEvent('generate_lead', service);
+    }
+
+    if (service !== 'general') {
+      send('service_interest', {
+        service_category: service,
+        contact_method: method,
+        link_text: payload.link_text
+      });
+      saveEvent('service_interest', service);
+    }
   }, true);
 
-  // Count meaningful visits to each service section once per page load.
+  // Count when a visitor reaches the tattoo or barber section.
   if ('IntersectionObserver' in window) {
     const seen = new Set();
     const observer = new IntersectionObserver(function (entries) {
@@ -180,8 +188,10 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
           service_category: id,
           page_location: window.location.href
         });
+        saveEvent('service_interest', id);
       });
     }, { threshold: 0.35 });
+
     ['tattoo', 'barber'].forEach(function (id) {
       const section = document.getElementById(id);
       if (section) observer.observe(section);
