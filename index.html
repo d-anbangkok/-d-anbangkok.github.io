@@ -92,15 +92,13 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
   }
 
   function saveEvent(eventName, service, details) {
-    // The current Supabase table has only id + event columns.
-    // Store the complete event payload in the existing text column
-    // so inserts work without requiring a manual schema migration.
+    // Match the existing Supabase events table columns and event constraint.
+    // Extra details are intentionally omitted because there is no details column.
     const record = {
-      name: eventName,
+      event: eventName,
       service: service || 'general',
       page_path: window.location.pathname + window.location.search,
-      session_id: getSessionId(),
-      details: details || {}
+      session_id: getSessionId()
     };
     fetch(SUPABASE_URL + '/rest/v1/events', {
       method: 'POST',
@@ -110,9 +108,11 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
         'Content-Type': 'application/json',
         'Prefer': 'return=minimal'
       },
-      body: JSON.stringify({ event: JSON.stringify(record) }),
+      body: JSON.stringify(record),
       keepalive: true
-    }).catch(function () {});
+    }).catch(function (error) {
+      console.warn("D'AN analytics insert failed:", error);
+    });
   }
 
   // Count a page visit once on load.
