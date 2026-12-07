@@ -91,12 +91,16 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
     }
   }
 
-  function saveEvent(eventName, service) {
-    const row = {
-      event: eventName,
+  function saveEvent(eventName, service, details) {
+    // The current Supabase table has only id + event columns.
+    // Store the complete event payload in the existing text column
+    // so inserts work without requiring a manual schema migration.
+    const record = {
+      name: eventName,
       service: service || 'general',
       page_path: window.location.pathname + window.location.search,
-      session_id: getSessionId()
+      session_id: getSessionId(),
+      details: details || {}
     };
     fetch(SUPABASE_URL + '/rest/v1/events', {
       method: 'POST',
@@ -106,7 +110,7 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
         'Content-Type': 'application/json',
         'Prefer': 'return=minimal'
       },
-      body: JSON.stringify(row),
+      body: JSON.stringify({ event: JSON.stringify(record) }),
       keepalive: true
     }).catch(function () {});
   }
@@ -158,11 +162,11 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
       page_location: window.location.href
     };
     send(eventName, payload);
-    saveEvent(eventName, service);
+    saveEvent(eventName, service, { contact_method: method, link_url: href, link_text: payload.link_text });
 
     if (isLead) {
       send('generate_lead', payload);
-      saveEvent('generate_lead', service);
+      saveEvent('generate_lead', service, { contact_method: method, link_url: href, link_text: payload.link_text });
     }
 
     if (service !== 'general') {
@@ -171,7 +175,7 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
         contact_method: method,
         link_text: payload.link_text
       });
-      saveEvent('service_interest', service);
+      saveEvent('service_interest', service, { contact_method: method, link_text: payload.link_text });
     }
   }, true);
 
@@ -188,7 +192,7 @@ footer{padding:70px 0}.foot{display:flex;justify-content:space-between;align-ite
           service_category: id,
           page_location: window.location.href
         });
-        saveEvent('service_interest', id);
+        saveEvent('service_interest', id, { source: 'section_view' });
       });
     }, { threshold: 0.35 });
 
